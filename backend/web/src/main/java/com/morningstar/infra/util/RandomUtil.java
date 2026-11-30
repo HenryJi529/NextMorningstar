@@ -1,13 +1,10 @@
 package com.morningstar.infra.util;
 
-import org.apache.commons.lang3.RandomStringUtils;
-
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 
 public class RandomUtil {
-    private static final Random random = new Random();
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     private static final String NUMBERS = "0123456789";
     private static final String SPECIALS = "!@$^"; // NOTE: 考虑URL编码
@@ -69,43 +66,27 @@ public class RandomUtil {
      * 随机获取一个固定长度的英文字符串
      */
     public static String getEnglishString(int length) {
-        StringBuilder stringBuilder = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            int index = random.nextInt(CHARACTERS.length());
-            stringBuilder.append(CHARACTERS.charAt(index));
-        }
-        return stringBuilder.toString();
+        return getString(length, CHARACTERS);
     }
 
     /**
      * 随机获取一个固定长度的数字字符串
      */
     public static String getNumericString(int length) {
-        StringBuilder stringBuilder = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            int number = random.nextInt(10);
-            stringBuilder.append(number);
-        }
-        return stringBuilder.toString();
+        return getString(length, NUMBERS);
     }
 
     /**
      * 随机获取一个固定长度的字符串
      */
     public static String getString(int length) {
-        StringBuilder stringBuilder = new StringBuilder(length);
-        String choices = CHARACTERS + NUMBERS + SPECIALS;
-        for (int i = 0; i < length; i++) {
-            int number = random.nextInt(choices.length());
-            stringBuilder.append(choices.charAt(number));
-        }
-        return stringBuilder.toString();
+        return getString(length, CHARACTERS + NUMBERS + SPECIALS);
     }
 
     /**
      * 随机从字符集中获取一个固定长度的字符串
      */
     public static String getString(int length, String choices) {
-        return RandomStringUtils.random(length, choices);
+        return cn.hutool.core.util.RandomUtil.randomString(choices, length);
     }
 }
