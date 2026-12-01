@@ -1,6 +1,5 @@
 package com.morningstar.love.service.impl;
 
-import com.morningstar.infra.exception.BaseException;
 import com.morningstar.infra.util.ImageUtil;
 import com.morningstar.love.pojo.bo.LovePhotoData;
 import com.morningstar.love.service.LoveService;
@@ -14,6 +13,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
@@ -24,12 +24,12 @@ public class LoveServiceImpl implements LoveService {
 
     private final WebApplicationContext webApplicationContext;
 
-    private final String rootPath = "media/love/photo/";
+    private final String ROOT_PATH = "media/love/photo/";
 
     private String getRandomFileName() {
         ResourcePatternResolver resolver = new PathMatchingResourcePatternResolver(webApplicationContext);
         try {
-            Resource[] resources = resolver.getResources("classpath:" + rootPath + "*");
+            Resource[] resources = resolver.getResources("classpath:" + ROOT_PATH + "*");
             List<Resource> filteredResources = Arrays.stream(resources)
                     .filter(r ->
                             r.getFilename() != null && !r.getFilename().equals(".gitkeep")
@@ -37,13 +37,13 @@ public class LoveServiceImpl implements LoveService {
             Resource randomResource = filteredResources.get(new Random().nextInt(filteredResources.size()));
             return randomResource.getFilename();
         } catch (IOException e) {
-            throw new BaseException(e.getMessage());
+            throw new UncheckedIOException("读取恋爱照片资源失败: " + ROOT_PATH, e);
         }
     }
 
     @Override
     public String getSelectedData(String photoName) {
-        String resourcePath = rootPath + photoName;
+        String resourcePath = ROOT_PATH + photoName;
         BufferedImage originalImage = ImageUtil.read(new ClassPathResource(resourcePath));
         return ImageUtil.getBase64StringFromBufferedImage(originalImage);
     }
@@ -51,7 +51,7 @@ public class LoveServiceImpl implements LoveService {
     @Override
     public LovePhotoData getRandomData() {
         String photoName = getRandomFileName();
-        String resourcePath = rootPath + photoName;
+        String resourcePath = ROOT_PATH + photoName;
         BufferedImage originalImage = ImageUtil.read(new ClassPathResource(resourcePath));
 
         int minBlockWidth;
