@@ -30,7 +30,7 @@ import com.morningstar.infra.util.EsUtil;
 import com.morningstar.infra.util.TextUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.client.ChatClient;
+import org.noear.solon.ai.chat.ChatModel;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
@@ -39,6 +39,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +58,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final TagMapper tagMapper;
     private final EsUtil esUtil;
     private final RedisTemplate<String, Object> redisTemplate;
-    private final ChatClient chatClient;
+    private final ChatModel chatModel;
 
     private void setExcerptAsContent(ArticleDetail articleDetail) {
         Article article = articleDetail.getArticle();
@@ -405,8 +407,12 @@ public class ArticleServiceImpl implements ArticleService {
                 articleDetail.getCategory().getName(),
                 articleDetail.getTags().stream().map(Tag::getName).collect(Collectors.joining(", "))
         );
-        String response = chatClient.prompt(prompt).call().content();
-        return response != null ? response : "";
+        try {
+            String response = chatModel.prompt(prompt).call().getContent();
+            return response != null ? response : "";
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Override

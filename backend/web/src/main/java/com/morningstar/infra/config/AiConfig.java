@@ -1,8 +1,8 @@
 package com.morningstar.infra.config;
 
+import com.morningstar.infra.properties.AiModelProperties;
 import lombok.RequiredArgsConstructor;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.deepseek.DeepSeekChatModel;
+import org.noear.solon.ai.chat.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,10 +10,13 @@ import org.springframework.context.annotation.Configuration;
 @RequiredArgsConstructor
 public class AiConfig {
 
-    private final DeepSeekChatModel chatModel;
+    private final AiModelProperties aiModelProperties;
 
     @Bean
-    ChatClient chatClient() {
-        return ChatClient.create(chatModel);
+    ChatModel chatModel() {
+        return ChatModel.of(aiModelProperties.getApiUrl())
+                .apiKey(aiModelProperties.getApiKey())
+                .model(aiModelProperties.getModelName())
+                .build();
     }
 }

@@ -1,4 +1,6 @@
-spring:
+morningstar:
   ai:
-    deepseek:
+    model:
+      api-url: https://api.deepseek.com
       api-key: ${DEEPSEEK_API_KEY}
+      model-name: deepseek-flash
