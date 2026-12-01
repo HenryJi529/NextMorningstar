@@ -2,10 +2,9 @@ package com.morningstar.infra.util;
 
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.imaging.ImageProcessingException;
-import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
-import com.drew.metadata.Tag;
 import com.drew.metadata.exif.ExifDirectoryBase;
+import com.drew.metadata.exif.ExifIFD0Directory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -101,19 +100,23 @@ public class ImageUtil {
     }
 
     private static Integer getRotate90CWTimes(Metadata metadata) {
-        String description = "";
-        for (Directory directory : metadata.getDirectories()) {
-            for (Tag tag : directory.getTags()) {
-                if (tag.getTagType() == ExifDirectoryBase.TAG_ORIENTATION) {
-                    description = tag.getDescription();
-                }
-            }
-        }
-        if (description.equals("Right side, top (Rotate 90 CW)")) {
-            return 1;
-        } else {
+        ExifIFD0Directory directory = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
+        if (directory == null) {
             return 0;
         }
+
+        Integer orientation = directory.getInteger(ExifDirectoryBase.TAG_ORIENTATION);
+        if (orientation == null) {
+            return 0;
+        }
+
+        // EXIF方向值：3表示180°，6表示顺时针90°，8表示顺时针270°
+        return switch (orientation) {
+            case 3 -> 2;
+            case 6 -> 1;
+            case 8 -> 3;
+            default -> 0;
+        };
     }
 
     private static BufferedImage rotate90CW(BufferedImage originalImage) {
