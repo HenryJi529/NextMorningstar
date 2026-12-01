@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.List;
@@ -44,7 +45,7 @@ public class EsUtil {
         } catch (ElasticsearchException e) {
             return false;
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -52,7 +53,7 @@ public class EsUtil {
         try {
             return client.indices().exists(c -> c.index(indexName)).value();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -63,7 +64,7 @@ public class EsUtil {
         } catch (ElasticsearchException e) {
             return false;
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -71,7 +72,7 @@ public class EsUtil {
         try {
             client.indices().refresh(r -> r.index(indexName));
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -89,7 +90,7 @@ public class EsUtil {
         } catch (ElasticsearchException e) {
             return Result.NoOp;
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -104,7 +105,7 @@ public class EsUtil {
         } catch (ElasticsearchException e) {
             return null;
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -143,7 +144,7 @@ public class EsUtil {
         try {
             response = client.update(request, clazz);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
         return response.result().equals(Result.Updated);
     }
@@ -153,7 +154,7 @@ public class EsUtil {
         try {
             return client.exists(existsRequest).value();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -163,7 +164,7 @@ public class EsUtil {
         try {
             deleteResponse = client.delete(deleteRequest);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
         return deleteResponse.result().equals(Result.Deleted);
     }
@@ -190,7 +191,7 @@ public class EsUtil {
         try {
             result = client.bulk(br.build());
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
 
         if (result.errors()) {
@@ -212,7 +213,7 @@ public class EsUtil {
         try {
             response = client.search(fn, clazz);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
 
         List<Hit<T>> hits = response.hits().hits();

@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -14,7 +15,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 public class ClassUtil {
-    private final static String rootClassFileName = "Root.class";
+    private static final String ROOT_CLASS_FILE_NAME = "Root.class";
 
     public static List<Class<?>> loadClassesByPackageName(String packageName) {
         String packagePath = packageName.replace('.', '/');
@@ -22,9 +23,9 @@ public class ClassUtil {
         // NOTE: 下面一系列繁琐的操作都是为了解决自测中会先查找到test-classes而不是classes下的字节码文件
 
         // 将路径转换为URL
-        URL rootClassUrl = Thread.currentThread().getContextClassLoader().getResource(packagePath + "/" + rootClassFileName);
+        URL rootClassUrl = Thread.currentThread().getContextClassLoader().getResource(packagePath + "/" + ROOT_CLASS_FILE_NAME);
         if (rootClassUrl == null) {
-            throw new RuntimeException(String.format("%s不存在，或其路径下没有Root类", packageName));
+            throw new IllegalStateException(String.format("%s不存在，或其路径下没有Root类", packageName));
         }
 
         List<String> classNameList;
@@ -38,12 +39,12 @@ public class ClassUtil {
                         .map((file) -> packageName + '.' + file.getName().replace(".class", ""))
                         .toList();
             } catch (URISyntaxException e) {
-                classNameList = new ArrayList<>();
+                throw new IllegalStateException("无法解析类路径文件: " + rootClassUrl, e);
             }
         } else {
             classNameList = new ArrayList<>();
 
-            String jarPath = rootClassUrl.getPath().substring(7, rootClassUrl.getPath().indexOf("!"));
+            String jarPath = rootClassUrl.getPath().substring("file://".length(), rootClassUrl.getPath().indexOf("!"));
 
             try (JarFile jarFile = new JarFile(jarPath)) {
                 Enumeration<JarEntry> entries = jarFile.entries();
@@ -57,7 +58,7 @@ public class ClassUtil {
                     }
                 }
             } catch (IOException e) {
-                return new ArrayList<>();
+                throw new UncheckedIOException("无法解析类路径资源: " + jarPath, e);
             }
         }
 
@@ -67,12 +68,9 @@ public class ClassUtil {
                     try {
                         return Class.forName(className);
                     } catch (ClassNotFoundException e) {
-                        // 打印错误信息，但继续扫描其他类
-                        log.error("Error loading class {}: {}", className, e.getMessage());
-                        return null;
+                        throw new IllegalStateException("无法加载类: " + className, e);
                     }
                 })
-                .filter(Objects::nonNull)
                 .collect(Collectors.toList());
     }
 
@@ -90,7 +88,7 @@ public class ClassUtil {
                     instance = subClazz.getDeclaredConstructor().newInstance();
                 } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
                          NoSuchMethodException e) {
-                    throw new RuntimeException("无法通过无参构造创建类的实例");
+                    throw new IllegalStateException("无法通过无参构造创建类的实例: " + subClazz.getName(), e);
                 }
                 // 将实例添加到Map中
                 instances.put(subClazz, instance);
