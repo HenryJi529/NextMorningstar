@@ -1,10 +1,7 @@
 package com.morningstar.system.util;
 
 import com.morningstar.system.properties.JwtProperties;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtParser;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -66,10 +63,15 @@ public class JwtUtil {
         if (!token.startsWith(TOKEN_PREFIX)) {
             return null;
         }
+
+        String content = token.substring(TOKEN_PREFIX.length());
+        if (content.isBlank()) {
+            return null;
+        }
+
         try {
-            String content = token.substring(TOKEN_PREFIX.length());
             return getParser().parseClaimsJws(content).getBody();
-        } catch (RuntimeException e) {
+        } catch (JwtException e) {
             return null;
         }
     }
