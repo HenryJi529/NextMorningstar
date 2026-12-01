@@ -6,17 +6,13 @@ import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.Tag;
 import com.drew.metadata.exif.ExifDirectoryBase;
-import com.morningstar.infra.exception.BaseException;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.util.Base64;
 import java.util.regex.Pattern;
 
@@ -40,40 +36,45 @@ public class ImageUtil {
     }
 
     public static BufferedImage read(MultipartFile multipartFile) {
-        try {
-            int rotateTimes = getRotate90CWTimes(multipartFile.getInputStream());
-            BufferedImage image = readPixelData(multipartFile.getInputStream());
+        try (InputStream metadataStream = multipartFile.getInputStream();
+             InputStream pixelStream = multipartFile.getInputStream()) {
+            int rotateTimes = getRotate90CWTimes(metadataStream);
+            BufferedImage image = readPixelData(pixelStream);
             while (rotateTimes > 0) {
                 image = rotate90CW(image);
                 rotateTimes--;
             }
             return image;
         } catch (IOException e) {
-            throw new BaseException("IO错误: " + e.getMessage());
+            throw new UncheckedIOException("读取上传图片失败", e);
         }
     }
 
     private static BufferedImage readPixelData(InputStream inputStream) {
         try {
-            return ImageIO.read(inputStream);
+            BufferedImage image = ImageIO.read(inputStream);
+            if (image == null) {
+                throw new IllegalArgumentException("无法解码图片数据，可能格式不受支持或数据已损坏");
+            }
+            return image;
         } catch (IOException e) {
-            throw new BaseException("图片读取失败: " + e.getMessage());
+            throw new UncheckedIOException("读取图片像素数据失败", e);
         }
     }
 
     private static BufferedImage readPixelData(ClassPathResource classPathResource) {
-        try (InputStream inputStream = Thread.currentThread().getContextClassLoader().getResourceAsStream(classPathResource.getPath())) {
+        try (InputStream inputStream = classPathResource.getInputStream()) {
             return readPixelData(inputStream);
         } catch (IOException e) {
-            throw new BaseException("图片读取失败: " + e.getMessage());
+            throw new UncheckedIOException("读取图片像素数据失败: " + classPathResource.getPath(), e);
         }
     }
 
     private static Metadata readMetaData(ClassPathResource classPathResource) {
-        try (InputStream inputStream = Thread.currentThread().getContextClassLoader().getResourceAsStream(classPathResource.getPath())) {
+        try (InputStream inputStream = classPathResource.getInputStream()) {
             return ImageUtil.readMetaData(inputStream);
         } catch (IOException e) {
-            throw new BaseException("图片读取失败: " + e.getMessage());
+            throw new UncheckedIOException("读取图片元数据失败: " + classPathResource.getPath(), e);
         }
     }
 
@@ -82,9 +83,9 @@ public class ImageUtil {
         try {
             metadata = ImageMetadataReader.readMetadata(inputStream);
         } catch (ImageProcessingException e) {
-            throw new BaseException("图片处理错误: " + e.getMessage());
+            throw new IllegalArgumentException("无法解析图片元数据", e);
         } catch (IOException e) {
-            throw new BaseException("读取图片资源时发生IO错误：" + e.getMessage());
+            throw new UncheckedIOException("读取图片元数据失败", e);
         }
         return metadata;
     }
@@ -157,7 +158,7 @@ public class ImageUtil {
             // 使用Base64编码器编码字节数据
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(imageBytes);
         } catch (IOException e) {
-            throw new BaseException("字节流读取错误: " + e.getMessage());
+            throw new UncheckedIOException("将图片编码为Base64(PNG)失败", e);
         }
     }
 
@@ -171,7 +172,7 @@ public class ImageUtil {
 
     public static BufferedImage getBufferedImageFromBase64String(String base64String) {
         if (base64String == null || !base64String.matches("^data:image/\\w+;base64,[a-zA-Z0-9+/]+={0,2}$")) {
-            throw new BaseException("不是合法的Base64字符串");
+            throw new IllegalArgumentException("不是合法的Base64字符串");
         }
 
         // 提取纯Base64
@@ -182,13 +183,9 @@ public class ImageUtil {
 
         // 转换为BufferedImage
         try (ByteArrayInputStream bais = new ByteArrayInputStream(imageBytes)) {
-            BufferedImage image = ImageIO.read(bais);
-            if (image == null) {
-                throw new BaseException("无法解码图片数据，可能格式不受支持或数据已损坏");
-            }
-            return image;
+            return readPixelData(bais);
         } catch (IOException e) {
-            throw new BaseException("IO错误: " + e.getMessage());
+            throw new UncheckedIOException("解码 Base64 图片失败", e);
         }
     }
 
