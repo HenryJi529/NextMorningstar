@@ -5,16 +5,13 @@ spring:
     url: jdbc:mysql://${morningstar.mysql.host}:3306/morningstar?useUnicode=true&characterEncoding=UTF-8&allowMultiQueries=true&useSSL=false&allowPublicKeyRetrieval=true
     username: root
     password: ${morningstar.mysql.password}
-    druid:
-      # 初始化时建立物理连接的个数。初始化发生在显示调用 init 方法，或者第一次 getConnection 时
-      initial-size: 6
-      # 最小连接池数量
-      min-idle: 2
-      # 最大连接池数量
-      max-active: 20
-      # 获取连接时最大等待时间，单位毫秒。配置了 maxWait 之后，缺省启用公平锁，
-      # 并发效率会有所下降，如果需要可以通过配置 useUnfairLock 属性为 true 使用非公平锁。
-      max-wait: 60000
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 600000
+      connection-timeout: 10000
+      max-lifetime: 1800000
+      keepalive-time: 120000
   # 关闭sql初始化
   sql.init.mode: never
   data:
