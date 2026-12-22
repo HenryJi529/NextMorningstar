@@ -1,0 +1,56 @@
+morningstar:
+  app:
+    dev:
+      max-issues-per-run:
+        sonar: 6
+        ai: 4
+      sonarqube:
+        token: ${SONARQUBE_TOKEN}
+        backend-origin: https://sonarqube.morningstar369.com
+        container-origin: https://sonarqube.morningstar369.com
+      gitea:
+        backend-origin: https://gitea.morningstar369.com
+        container-origin: https://gitea.morningstar369.com
+        bot-token: ${GITEA_BOT_TOKEN}
+        admin-token: ${GITEA_ADMIN_TOKEN}
+  oauth2:
+    github-client-id: Ov23lidS2hKQ4IQsW73z
+    github-client-secret: ${GITHUB_OAUTH_CLIENT_SECRET_PROD}
+  email:
+    host: smtp.qq.com
+    port: 465
+    debug: false
+    ssl: true
+  mysql:
+    host: morningstar_mysql
+    password: ${MYSQL_ROOT_PASSWORD}
+  redis:
+    host: morningstar_redis
+    password: ${REDIS_PASSWORD}
+  es:
+    hostname: morningstar_es
+    port: 9200
+  rabbitmq:
+    host: morningstar_rabbitmq
+    password: ${RABBITMQ_PASSWORD}
+  neo4j:
+    host: server.morningstar369.com
+    password: ${NEO4J_PASSWORD}
+  security:
+    cors:
+      origins: "https://morningstar369.com"
+  account:
+    user:
+      - username: ${MORNINGSTAR_SUPERADMIN_USERNAME}
+        password: ${MORNINGSTAR_SUPERADMIN_PASSWORD}
+        nickname: ${MORNINGSTAR_SUPERADMIN_NICKNAME}
+        email: ${MORNINGSTAR_SUPERADMIN_EMAIL}
+    user-role:
+      - username: ${MORNINGSTAR_SUPERADMIN_USERNAME}
+        role-tag: "system_admin"
+      - username: ${MORNINGSTAR_SUPERADMIN_USERNAME}
+        role-tag: "blog_admin"
+      - username: ${MORNINGSTAR_SUPERADMIN_USERNAME}
+        role-tag: "proxy_admin"
+      - username: ${MORNINGSTAR_SUPERADMIN_USERNAME}
+        role-tag: "dev_admin"
