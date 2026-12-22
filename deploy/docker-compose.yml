@@ -337,6 +337,22 @@ services:
       - SONARQUBE_TOKEN=${SONARQUBE_TOKEN}
       - SONARQUBE_URL=http://sonarqube-server:9000
     restart: unless-stopped
+  njcb-quest-backend:
+    container_name: ${PROJECT_NAME}_njcb-quest-backend
+    build:
+      context: .
+      dockerfile: njcb-quest-backend/Dockerfile
+    tty: true
+    ports:
+      - 8088:8088
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - website
   njcb-redis:
     container_name: njcb_redis
     image: redis:7
